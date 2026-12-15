@@ -5,7 +5,7 @@ import java.lang.constant.MethodTypeDesc;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,7 +47,11 @@ public final class ClassTransformerImpl extends ModifiableTransformerImpl implem
     private final Map<String, FieldTransformerImpl> fields = new HashMap<>();
     private final Set<String> removedMethods = new HashSet<>();
     private final Set<String> removedFields = new HashSet<>();
-    private final Set<ClassDesc> addedInterfaces = new LinkedHashSet<>();
+    /**
+     * The added interfaces, keyed by descriptor string, because {@code ClassDesc} has a costly {@code hashCode}
+     * and {@code equals}.
+     */
+    private final Map<String, ClassDesc> addedInterfaces = new LinkedHashMap<>();
     /**
      * The creator used for adding members; only set while the builder runs.
      */
@@ -118,7 +122,7 @@ public final class ClassTransformerImpl extends ModifiableTransformerImpl implem
         if (!interface_.isClassOrInterface()) {
             throw new IllegalArgumentException("Not an interface type: " + interface_.displayName());
         }
-        addedInterfaces.add(interface_);
+        addedInterfaces.putIfAbsent(interface_.descriptorString(), interface_);
     }
 
     // adding members
@@ -234,7 +238,7 @@ public final class ClassTransformerImpl extends ModifiableTransformerImpl implem
 
             public void atEnd(final ClassBuilder cb) {
                 if (!sawInterfaces && !addedInterfaces.isEmpty()) {
-                    cb.withInterfaceSymbols(List.copyOf(addedInterfaces));
+                    cb.withInterfaceSymbols(List.copyOf(addedInterfaces.values()));
                 }
             }
         };
@@ -279,12 +283,15 @@ public final class ClassTransformerImpl extends ModifiableTransformerImpl implem
     }
 
     private List<ClassDesc> mergeInterfaces(List<ClassEntry> existing) {
-        Set<ClassDesc> all = new LinkedHashSet<>();
+        Map<String, ClassDesc> all = new LinkedHashMap<>();
         for (ClassEntry entry : existing) {
-            all.add(entry.asSymbol());
+            ClassDesc desc = entry.asSymbol();
+            all.put(desc.descriptorString(), desc);
         }
-        all.addAll(addedInterfaces);
-        return new ArrayList<>(all);
+        for (ClassDesc desc : addedInterfaces.values()) {
+            all.putIfAbsent(desc.descriptorString(), desc);
+        }
+        return new ArrayList<>(all.values());
     }
 
     private static String methodKey(MethodModel mm) {

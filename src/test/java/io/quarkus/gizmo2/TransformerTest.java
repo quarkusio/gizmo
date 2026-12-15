@@ -33,6 +33,8 @@ public class TransformerTest {
             ct.removeFlag(ModifierFlag.FINAL);
             ct.public_();
             ct.addImplements(Serializable.class);
+            // adding the same interface again has no effect
+            ct.addImplements(Serializable.class);
         });
         assertFalse(Modifier.isFinal(c.getModifiers()));
         assertTrue(Modifier.isPublic(c.getModifiers()));
