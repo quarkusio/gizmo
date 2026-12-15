@@ -36,7 +36,7 @@ public sealed interface ClassTransformer extends ModifiableTransformer permits C
      * @param builder the method transformer builder (must not be {@code null})
      * @throws IllegalArgumentException if the class has no such method
      */
-    void method(MethodDesc desc, Consumer<MethodTransformer> builder);
+    void transformMethod(MethodDesc desc, Consumer<MethodTransformer> builder);
 
     /**
      * Transform an existing constructor.
@@ -45,7 +45,7 @@ public sealed interface ClassTransformer extends ModifiableTransformer permits C
      * @param builder the constructor transformer builder (must not be {@code null})
      * @throws IllegalArgumentException if the class has no such constructor
      */
-    void constructor(ConstructorDesc desc, Consumer<MethodTransformer> builder);
+    void transformConstructor(ConstructorDesc desc, Consumer<MethodTransformer> builder);
 
     /**
      * Transform an existing field.
@@ -54,7 +54,7 @@ public sealed interface ClassTransformer extends ModifiableTransformer permits C
      * @param builder the field transformer builder (must not be {@code null})
      * @throws IllegalArgumentException if the class has no such field
      */
-    void field(FieldDesc desc, Consumer<FieldTransformer> builder);
+    void transformField(FieldDesc desc, Consumer<FieldTransformer> builder);
 
     /**
      * Remove an existing method.
@@ -85,15 +85,15 @@ public sealed interface ClassTransformer extends ModifiableTransformer permits C
      *
      * @param interface_ the interface descriptor (must not be {@code null})
      */
-    void implements_(ClassDesc interface_);
+    void addImplements(ClassDesc interface_);
 
     /**
      * Add an interface to the list of implemented interfaces, if it is not already there.
      *
      * @param interface_ the interface (must not be {@code null})
      */
-    default void implements_(Class<?> interface_) {
-        implements_(Util.classDesc(interface_));
+    default void addImplements(Class<?> interface_) {
+        addImplements(Util.classDesc(interface_));
     }
 
     // adding members
@@ -107,7 +107,7 @@ public sealed interface ClassTransformer extends ModifiableTransformer permits C
      * @return the descriptor of the new field (not {@code null})
      * @throws IllegalArgumentException if the class is an interface or its class file version is older than Java 17
      */
-    FieldDesc field(String name, Consumer<InstanceFieldCreator> builder);
+    FieldDesc addField(String name, Consumer<InstanceFieldCreator> builder);
 
     /**
      * Add a new static field.
@@ -118,7 +118,7 @@ public sealed interface ClassTransformer extends ModifiableTransformer permits C
      * @return the new field variable (not {@code null})
      * @throws IllegalArgumentException if the class file version is older than Java 17
      */
-    StaticFieldVar staticField(String name, Consumer<StaticFieldCreator> builder);
+    StaticFieldVar addStaticField(String name, Consumer<StaticFieldCreator> builder);
 
     /**
      * Add a new instance method.
@@ -128,7 +128,7 @@ public sealed interface ClassTransformer extends ModifiableTransformer permits C
      * @return the descriptor of the new method (not {@code null})
      * @throws IllegalArgumentException if the class is an interface or its class file version is older than Java 17
      */
-    MethodDesc method(String name, Consumer<InstanceMethodCreator> builder);
+    MethodDesc addMethod(String name, Consumer<InstanceMethodCreator> builder);
 
     /**
      * Add a new static method.
@@ -138,7 +138,7 @@ public sealed interface ClassTransformer extends ModifiableTransformer permits C
      * @return the descriptor of the new method (not {@code null})
      * @throws IllegalArgumentException if the class file version is older than Java 17
      */
-    MethodDesc staticMethod(String name, Consumer<StaticMethodCreator> builder);
+    MethodDesc addStaticMethod(String name, Consumer<StaticMethodCreator> builder);
 
     /**
      * Add a new constructor.
@@ -147,7 +147,7 @@ public sealed interface ClassTransformer extends ModifiableTransformer permits C
      * @return the descriptor of the new constructor (not {@code null})
      * @throws IllegalArgumentException if the class is an interface or its class file version is older than Java 17
      */
-    ConstructorDesc constructor(Consumer<ConstructorCreator> builder);
+    ConstructorDesc addConstructor(Consumer<ConstructorCreator> builder);
 
     /**
      * {@return the {@code this} expression, for use in the bodies of added instance methods and constructors}

@@ -2,6 +2,7 @@ package io.quarkus.gizmo2.impl;
 
 import java.lang.constant.ClassDesc;
 import java.util.ArrayList;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 import io.quarkus.gizmo2.ClassOutput;
@@ -193,6 +194,11 @@ public final class GizmoImpl implements Gizmo {
         ClassFile cf = createClassFile();
         ClassTransformerImpl ct = new ClassTransformerImpl(this, cf.parse(classBytes));
         return ct.transform(cf, builder);
+    }
+
+    public BiFunction<String, byte[], byte[]> transform(final Consumer<ClassTransformer> builder) {
+        Assert.checkNotNullParam("builder", builder);
+        return (name, classBytes) -> transform(classBytes, builder);
     }
 
     public static final GizmoImpl DEFAULT = new GizmoImpl(ClassOutput.discarding());

@@ -41,10 +41,7 @@ public final class MethodTransformerImpl extends ModifiableTransformerImpl imple
                     // replaced above
                     continue;
                 }
-                MethodElement kept = filterElement(me);
-                if (kept != null) {
-                    mb.with(kept);
-                }
+                mb.with(me);
             }
         });
     }

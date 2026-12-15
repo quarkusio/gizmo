@@ -1,14 +1,11 @@
 package io.quarkus.gizmo2.transformer;
 
-import java.lang.constant.ClassDesc;
-
 import io.quarkus.gizmo2.creator.AccessLevel;
 import io.quarkus.gizmo2.creator.ModifierFlag;
 import io.quarkus.gizmo2.impl.ModifiableTransformerImpl;
-import io.quarkus.gizmo2.impl.Util;
 
 /**
- * A transformer for an existing class or class member whose modifiers and annotations can be changed.
+ * A transformer for an existing class or class member whose modifiers can be changed.
  */
 public sealed interface ModifiableTransformer permits ClassTransformer, FieldTransformer, MethodTransformer,
         ModifiableTransformerImpl {
@@ -60,23 +57,5 @@ public sealed interface ModifiableTransformer permits ClassTransformer, FieldTra
      */
     default void private_() {
         access(AccessLevel.PRIVATE);
-    }
-
-    /**
-     * Remove the annotation of the given type, if it is present.
-     * Both runtime-visible and runtime-invisible annotations are removed.
-     *
-     * @param annotationType the annotation type (must not be {@code null})
-     */
-    void removeAnnotation(ClassDesc annotationType);
-
-    /**
-     * Remove the annotation of the given type, if it is present.
-     * Both runtime-visible and runtime-invisible annotations are removed.
-     *
-     * @param annotationType the annotation type (must not be {@code null})
-     */
-    default void removeAnnotation(Class<?> annotationType) {
-        removeAnnotation(Util.classDesc(annotationType));
     }
 }

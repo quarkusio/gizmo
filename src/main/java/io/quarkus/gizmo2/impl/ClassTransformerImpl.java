@@ -67,7 +67,7 @@ public final class ClassTransformerImpl extends ModifiableTransformerImpl implem
 
     // transforming existing members
 
-    public void method(final MethodDesc desc, final Consumer<MethodTransformer> builder) {
+    public void transformMethod(final MethodDesc desc, final Consumer<MethodTransformer> builder) {
         checkBuilding();
         Assert.checkNotNullParam("builder", builder);
         String key = existingMethodKey(desc, desc.name(), desc.type());
@@ -75,7 +75,7 @@ public final class ClassTransformerImpl extends ModifiableTransformerImpl implem
         builder.accept(methods.computeIfAbsent(key, k -> new MethodTransformerImpl(false)));
     }
 
-    public void constructor(final ConstructorDesc desc, final Consumer<MethodTransformer> builder) {
+    public void transformConstructor(final ConstructorDesc desc, final Consumer<MethodTransformer> builder) {
         checkBuilding();
         Assert.checkNotNullParam("builder", builder);
         String key = existingMethodKey(desc, "<init>", desc.type());
@@ -83,7 +83,7 @@ public final class ClassTransformerImpl extends ModifiableTransformerImpl implem
         builder.accept(methods.computeIfAbsent(key, k -> new MethodTransformerImpl(true)));
     }
 
-    public void field(final FieldDesc desc, final Consumer<FieldTransformer> builder) {
+    public void transformField(final FieldDesc desc, final Consumer<FieldTransformer> builder) {
         checkBuilding();
         Assert.checkNotNullParam("builder", builder);
         String key = existingFieldKey(desc);
@@ -112,7 +112,7 @@ public final class ClassTransformerImpl extends ModifiableTransformerImpl implem
         removedFields.add(key);
     }
 
-    public void implements_(final ClassDesc interface_) {
+    public void addImplements(final ClassDesc interface_) {
         checkBuilding();
         Assert.checkNotNullParam("interface_", interface_);
         if (!interface_.isClassOrInterface()) {
@@ -123,23 +123,23 @@ public final class ClassTransformerImpl extends ModifiableTransformerImpl implem
 
     // adding members
 
-    public FieldDesc field(final String name, final Consumer<InstanceFieldCreator> builder) {
+    public FieldDesc addField(final String name, final Consumer<InstanceFieldCreator> builder) {
         return classCreator().field(name, builder);
     }
 
-    public StaticFieldVar staticField(final String name, final Consumer<StaticFieldCreator> builder) {
+    public StaticFieldVar addStaticField(final String name, final Consumer<StaticFieldCreator> builder) {
         return creator().staticField(name, builder);
     }
 
-    public MethodDesc method(final String name, final Consumer<InstanceMethodCreator> builder) {
+    public MethodDesc addMethod(final String name, final Consumer<InstanceMethodCreator> builder) {
         return classCreator().method(name, builder);
     }
 
-    public MethodDesc staticMethod(final String name, final Consumer<StaticMethodCreator> builder) {
+    public MethodDesc addStaticMethod(final String name, final Consumer<StaticMethodCreator> builder) {
         return creator().staticMethod(name, builder);
     }
 
-    public ConstructorDesc constructor(final Consumer<ConstructorCreator> builder) {
+    public ConstructorDesc addConstructor(final Consumer<ConstructorCreator> builder) {
         return classCreator().constructor(builder);
     }
 
@@ -228,10 +228,7 @@ public final class ClassTransformerImpl extends ModifiableTransformerImpl implem
                         ft.apply(cb, fm);
                     }
                 } else {
-                    ClassElement kept = filterElement(ce);
-                    if (kept != null) {
-                        cb.with(kept);
-                    }
+                    cb.with(ce);
                 }
             }
 

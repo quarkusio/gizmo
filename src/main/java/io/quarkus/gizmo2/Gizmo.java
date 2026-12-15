@@ -1,6 +1,7 @@
 package io.quarkus.gizmo2;
 
 import java.lang.constant.ClassDesc;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 import io.quarkus.gizmo2.creator.ClassCreator;
@@ -127,6 +128,17 @@ public sealed interface Gizmo permits GizmoImpl {
      * @return the transformed class file bytes (not {@code null})
      */
     byte[] transform(byte[] classBytes, Consumer<ClassTransformer> builder);
+
+    /**
+     * {@return a function which transforms existing classes or interfaces}
+     * The function accepts a class name, which it ignores, and the class file bytes, and returns the
+     * transformed class file bytes as {@link #transform(byte[], Consumer)} does.
+     * Its signature matches the input transformer of Quarkus' {@code BytecodeTransformerBuildItem}.
+     * The builder runs once for each class that the function transforms.
+     *
+     * @param builder the builder for the transformation (must not be {@code null})
+     */
+    BiFunction<String, byte[], byte[]> transform(Consumer<ClassTransformer> builder);
 
     /**
      * Add a new class.

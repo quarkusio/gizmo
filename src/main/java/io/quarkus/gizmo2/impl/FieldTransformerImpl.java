@@ -18,10 +18,7 @@ public final class FieldTransformerImpl extends ModifiableTransformerImpl implem
                     // replaced above
                     continue;
                 }
-                FieldElement kept = filterElement(fe);
-                if (kept != null) {
-                    fb.with(kept);
-                }
+                fb.with(fe);
             }
         });
     }
