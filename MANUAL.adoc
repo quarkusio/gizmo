@@ -722,6 +722,106 @@ By default, the following modifier flags and access levels are used if none is g
 |`LOCAL_VARIABLE`|(none)|(none)
 |===
 
+[id=transforming]
+== Transforming existing classes
+
+An existing class or interface can be changed using the `transform` methods on the <<gizmo-interface,`Gizmo`>> interface.
+
+* `transform(byte[], Consumer<ClassTransformer>)` accepts the class file bytes and returns the transformed class file bytes.
+The transformed class is not written to the instance's <<classoutput>>.
+* `transform(Consumer<ClassTransformer>)` returns a `BiFunction<String, byte[], byte[]>` which accepts a class name and the class file bytes, and returns the transformed class file bytes.
+Its signature matches the input transformer of Quarkus' `BytecodeTransformerBuildItem`.
+The builder runs once for each class that the function transforms.
+
+By convention, the parameter name `ct` is typically used for the `ClassTransformer` instance.
+The builder records the changes; they are applied in a single pass when it returns.
+The `ClassTransformer` cannot be used after its builder returns.
+
+The `ClassTransformer` can:
+
+* add or remove flags and change the access level of the class, using the same methods as for <<modifiers,access levels and modifiers>>;
+* add an implemented interface, using `addImplements`;
+* change an existing method, constructor or field, using `transformMethod`, `transformConstructor` or `transformField`;
+* remove an existing method, constructor or field, using `removeMethod`, `removeConstructor` or `removeField`;
+* add a new member, using `addField`, `addStaticField`, `addMethod`, `addStaticMethod` or `addConstructor`.
+These methods accept the same creators as when <<creating-types,creating types>>.
+Use `this_()` to refer to `this` in the bodies of added instance methods and constructors.
+
+The `MethodTransformer` and `FieldTransformer` instances can add or remove flags and change the access level of the member.
+A `MethodTransformer` can also rename a method with `rename`.
+Call sites of the renamed method are not changed.
+
+Members which are not removed, including the code of existing methods and all annotations, are copied unchanged.
+The transformation fails with an `IllegalArgumentException` in these cases:
+
+* a transformed or removed member does not exist;
+* an added member already exists;
+* a constructor is renamed.
+
+//TEST:BEGIN
+.Example of transforming a class
+[source,java]
+----
+import java.io.InputStream;
+
+import io.quarkus.gizmo2.Const;
+import io.quarkus.gizmo2.Gizmo;
+import io.quarkus.gizmo2.ParamVar;
+import io.quarkus.gizmo2.creator.ModifierFlag;
+import io.quarkus.gizmo2.desc.ClassMethodDesc;
+import io.quarkus.gizmo2.desc.MethodDesc;
+
+public class TransformExample {
+    public static void main(String[] args) throws Exception {
+        byte[] bytes;
+        try (InputStream is = TransformExample.class.getResourceAsStream("TransformExample$Greeter.class")) {
+            bytes = is.readAllBytes();
+        }
+        byte[] transformed = Gizmo.create().transform(bytes, ct -> {
+            // the class is no longer final
+            ct.removeFlag(ModifierFlag.FINAL);
+            // keep the original method under a new name
+            ct.transformMethod(MethodDesc.of(Greeter.class, "greet", String.class, String.class),
+                    mt -> mt.rename("greet$original"));
+            // add a method with the original name, which calls the original method
+            ct.addStaticMethod("greet", smc -> {
+                ParamVar name = smc.parameter("name", String.class);
+                smc.returning(String.class);
+                smc.body(b0 -> b0.return_(b0.withString(Const.of("Transformed: ")).concat(b0.invokeStatic(
+                        ClassMethodDesc.of(ct.type(), "greet$original", String.class, String.class), name))));
+            });
+        });
+        // load the transformed class in a new class loader and call the new method
+        Class<?> greeter = new ClassLoader(TransformExample.class.getClassLoader()) {
+            Class<?> define(byte[] b) {
+                return defineClass(null, b, 0, b.length);
+            }
+        }.define(transformed);
+        var greet = greeter.getDeclaredMethod("greet", String.class);
+        greet.setAccessible(true);
+        System.out.println(greet.invoke(null, "Gizmo"));
+    }
+
+    static final class Greeter {
+        static String greet(String name) {
+            return "Hello " + name;
+        }
+    }
+}
+----
+//TEST:OUTPUT
+//=Transformed: Hello Gizmo
+//TEST:END
+
+There are some limitations:
+
+* Members can be added only to classes with a class file version of Java 17 or later.
+Only static members can be added to an interface.
+* Added fields cannot have initializers, because these would have to be merged into the existing constructors or static initializer.
+Static fields can have constant initial values.
+* Added code cannot create nested or anonymous classes.
+This also rules out `LambdaStrategy.ANONYMOUS_CLASS`.
+
 [id=blocks]
 == Blocks
 

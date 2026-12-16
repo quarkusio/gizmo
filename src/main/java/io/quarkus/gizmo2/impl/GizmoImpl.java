@@ -2,6 +2,7 @@ package io.quarkus.gizmo2.impl;
 
 import java.lang.constant.ClassDesc;
 import java.util.ArrayList;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 import io.quarkus.gizmo2.ClassOutput;
@@ -14,7 +15,9 @@ import io.quarkus.gizmo2.creator.ClassCreator;
 import io.quarkus.gizmo2.creator.InterfaceCreator;
 import io.quarkus.gizmo2.creator.ModifierFlag;
 import io.quarkus.gizmo2.creator.ModifierLocation;
+import io.quarkus.gizmo2.transformer.ClassTransformer;
 import io.smallrye.classfile.ClassFile;
+import io.smallrye.common.constraint.Assert;
 
 public final class GizmoImpl implements Gizmo {
     private static final int[] DEFAULTS = ModifierLocation.values.stream().mapToInt(ModifierLocation::defaultModifierBits)
@@ -183,6 +186,19 @@ public final class GizmoImpl implements Gizmo {
         });
         outputHandler.write(desc, bytes);
         return desc;
+    }
+
+    public byte[] transform(final byte[] classBytes, final Consumer<ClassTransformer> builder) {
+        Assert.checkNotNullParam("classBytes", classBytes);
+        Assert.checkNotNullParam("builder", builder);
+        ClassFile cf = createClassFile();
+        ClassTransformerImpl ct = new ClassTransformerImpl(this, cf.parse(classBytes));
+        return ct.transform(cf, builder);
+    }
+
+    public BiFunction<String, byte[], byte[]> transform(final Consumer<ClassTransformer> builder) {
+        Assert.checkNotNullParam("builder", builder);
+        return (name, classBytes) -> transform(classBytes, builder);
     }
 
     public static final GizmoImpl DEFAULT = new GizmoImpl(ClassOutput.discarding());
